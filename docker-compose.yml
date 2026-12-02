@@ -60,7 +60,6 @@ services:
       KC_HTTP_ENABLED: "true"
 
       # Substituted into keycloak/realm-jobtracker.json on first import
-      KC_UI_CLIENT_SECRET: ${KC_UI_CLIENT_SECRET}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
 

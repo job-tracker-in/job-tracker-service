@@ -26,7 +26,6 @@ access token and the API validates it against the `jobtracker` realm.
 3. **New variables in `/opt/job-tracker/.env`**:
    ```sh
    KC_ADMIN_PASSWORD=<strong password>          # bootstrap admin for the console
-   KC_UI_CLIENT_SECRET=<openssl rand -hex 32>   # also set as KEYCLOAK_CLIENT_SECRET in Vercel
    GOOGLE_CLIENT_ID=<Google OAuth client id>
    GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
    ```
@@ -57,7 +56,8 @@ access token and the API validates it against the `jobtracker` realm.
 ## Cut-over order
 
 1. Steps above done, Keycloak answering on auth.job-tracker.in.
-2. Set the Vercel env vars for job-tracker-ui (see that repo's `.env.example`).
+2. Copy the jobtracker-ui client secret Keycloak generated (admin console → Clients → jobtracker-ui →
+   Credentials) into Vercel as `KEYCLOAK_CLIENT_SECRET`, and set the other vars from job-tracker-ui's `.env.example`.
 3. Merge the API change (`main` → CI deploys) and the UI change (Vercel deploys) together.
    Old Supabase tokens are rejected from then on, so users simply sign in again.
 4. On each user's first Keycloak login their existing data is moved to their new Keycloak id,
