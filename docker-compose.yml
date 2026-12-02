@@ -95,7 +95,8 @@ services:
       - "127.0.0.1:8080:8080"
 
     mem_limit: 800m
-    cpus: "0.40"
+    # Admin actions (realm creation, key generation) are CPU-heavy; 0.4 made the console crawl
+    cpus: "1.0"
 
     restart: always
     networks:
