@@ -17,8 +17,9 @@ access token and the API validates it against the `jobtracker` realm.
   ```
 - Every user gets the `jobtracker-api` client roles (`application.read`, `application.write`,
   `application.delete`, `company.manage`) through the realm default role.
-- Admin console is blocked on the public domain. Use an SSH tunnel:
-  `ssh -L 8080:127.0.0.1:8080 root@64.227.190.75`, then open http://localhost:8080/admin
+- Admin console: https://auth.job-tracker.in/admin (user `admin`, password = `KC_ADMIN_PASSWORD`).
+  Public by choice; the master realm has brute-force protection (5 failures → lock, up to 15 min).
+  Use a long admin password and consider OTP for the admin user.
 
 ## One-time server setup (before merging the Keycloak change to `main`)
 
