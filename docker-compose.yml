@@ -73,6 +73,9 @@ services:
       KC_DB_POOL_MIN_SIZE: "2"
       KC_DB_POOL_MAX_SIZE: "5"
 
+      # Single server: no cluster cache (saves memory, stops the JGroups multicast warnings)
+      KC_CACHE: local
+
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "false"
       KC_LOG_LEVEL: "WARN"
@@ -91,7 +94,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
 
-    mem_limit: 650m
+    mem_limit: 800m
     cpus: "0.40"
 
     restart: always

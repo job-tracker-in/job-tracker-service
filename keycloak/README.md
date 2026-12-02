@@ -7,6 +7,14 @@ access token and the API validates it against the `jobtracker` realm.
 - Realm definition: `realm-jobtracker.json` — imported once on first start (`--import-realm`).
   After that the realm lives in the `keycloak` Postgres database; editing this file does **not**
   change an existing realm. Make the change in the admin console too (or delete the realm and restart).
+- Known import quirk: the client roles inside `defaultRole` are NOT applied by `--import-realm`.
+  After a fresh import, add them once (this was done on the server on 2026-12-02):
+  ```sh
+  docker exec -it prod_keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin
+  docker exec prod_keycloak /opt/keycloak/bin/kcadm.sh add-roles -r jobtracker --rname default-roles-jobtracker \
+    --cclientid jobtracker-api --rolename application.read --rolename application.write \
+    --rolename application.delete --rolename company.manage
+  ```
 - Every user gets the `jobtracker-api` client roles (`application.read`, `application.write`,
   `application.delete`, `company.manage`) through the realm default role.
 - Admin console is blocked on the public domain. Use an SSH tunnel:
