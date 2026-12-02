@@ -45,7 +45,7 @@ jobs:
           host: ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_USER }}
           key: ${{ secrets.DO_SSH_KEY }}
-          source: "docker-compose.yml,prometheus.yml,nginx.conf,grafana/provisioning"
+          source: "docker-compose.yml,prometheus.yml,nginx.conf,grafana/provisioning,keycloak/realm-jobtracker.json"
           target: "/opt/job-tracker"
       # 8. Deploy to DigitalOcean
       - name: Deploy on DigitalOcean

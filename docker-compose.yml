@@ -8,6 +8,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: jobtracker
+      # Extra databases created by init-multiple-databases.sh — only on a brand-new (empty) volume.
+      # On the existing server the keycloak DB was created by hand (see keycloak/README.md).
+      POSTGRES_MULTIPLE_DATABASES: keycloak
       POSTGRES_INITDB_ARGS: "-E UTF8"
 
     volumes:
@@ -39,6 +42,69 @@ services:
         max-size: "5m"
         max-file: "2"
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: prod_keycloak
+
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+
+      KC_HOSTNAME: https://auth.job-tracker.in
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+
+      # Substituted into keycloak/realm-jobtracker.json on first import
+      KC_UI_CLIENT_SECRET: ${KC_UI_CLIENT_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+
+      JAVA_OPTS_KC_HEAP: >
+        -Xms256m
+        -Xmx384m
+        -XX:MetaspaceSize=96m
+        -XX:MaxMetaspaceSize=192m
+
+      KC_DB_POOL_INITIAL_SIZE: "2"
+      KC_DB_POOL_MIN_SIZE: "2"
+      KC_DB_POOL_MAX_SIZE: "5"
+
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+      KC_LOG_LEVEL: "WARN"
+
+    # --import-realm creates the "jobtracker" realm from the JSON file if it does not exist yet;
+    # an existing realm is left untouched, so changes made in the admin console survive restarts.
+    command: start --import-realm
+
+    volumes:
+      - ./keycloak/realm-jobtracker.json:/opt/keycloak/data/import/realm-jobtracker.json:ro
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    mem_limit: 650m
+    cpus: "0.40"
+
+    restart: always
+    networks:
+      - app_network
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
   api:
     image: krkzero9/job-tracker-api:latest
     container_name: prod_api
@@ -51,8 +117,7 @@ services:
       DB_POOL_MIN_SIZE: "2"
       DB_POOL_MAX_SIZE: "5"
 
-      SUPABASE_ISSUER_URI: ${SUPABASE_ISSUER_URI}
-      SUPABASE_JWKS_URI: ${SUPABASE_JWKS_URI}
+      KEYCLOAK_ISSUER_URI: https://auth.job-tracker.in/realms/jobtracker
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GEMINI_MODEL: ${GEMINI_MODEL:-openai/gpt-oss-120b}
 
