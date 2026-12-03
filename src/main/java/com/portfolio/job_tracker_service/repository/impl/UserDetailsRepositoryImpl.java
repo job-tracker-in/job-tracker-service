@@ -67,6 +67,7 @@ public class UserDetailsRepositoryImpl implements UserDetailsRepository {
         String sql = """
             INSERT INTO user_details (id, email, first_name, last_name, roles, created_at)
             VALUES (:userId, :email, :firstName, :lastName, :roles, :createdAt)
+            ON CONFLICT (id) DO NOTHING
         """;
 
         MapSqlParameterSource params = new MapSqlParameterSource()
@@ -77,8 +78,9 @@ public class UserDetailsRepositoryImpl implements UserDetailsRepository {
                 .addValue("roles", userDetails.roles())
                 .addValue("createdAt", LocalDateTime.now());
 
-        namedParameterJdbcTemplate.update(sql, params);
-        log.info(" User saved to database: id={}", userDetails.id());
+        // A parallel first request for the same user may have inserted the row already: then this is a no-op
+        int inserted = namedParameterJdbcTemplate.update(sql, params);
+        if (inserted > 0) log.info("User saved to database: id={}", userDetails.id());
         return userDetails;
     }
 
@@ -99,11 +101,15 @@ public class UserDetailsRepositoryImpl implements UserDetailsRepository {
 
     @Override
     public void migrateUserId(UUID oldId, UUID newId) {
-        // INSERT new row first so FK constraints are satisfied when updating child tables
-        namedParameterJdbcTemplate.update("""
+        // INSERT new row first so FK constraints are satisfied when updating child tables.
+        // ON CONFLICT: the dashboard fires several requests at once, so two of them can migrate the same user.
+        // Postgres makes the second INSERT wait until the first transaction commits, then skips it; the
+        // UPDATEs and DELETE below then match no rows, because the first transaction already moved them.
+        int inserted = namedParameterJdbcTemplate.update("""
                 INSERT INTO user_details (id, first_name, last_name, email, roles, created_at)
                 SELECT :newId, first_name, last_name, email, roles, created_at
                 FROM user_details WHERE id = :oldId
+                ON CONFLICT (id) DO NOTHING
                 """,
                 new MapSqlParameterSource("newId", newId).addValue("oldId", oldId));
 
@@ -124,7 +130,7 @@ public class UserDetailsRepositoryImpl implements UserDetailsRepository {
                 "DELETE FROM user_details WHERE id = :oldId",
                 new MapSqlParameterSource("oldId", oldId));
 
-        log.info("Migrated user UUID {} → {}", oldId, newId);
+        if (inserted > 0) log.info("Migrated user UUID {} → {}", oldId, newId);
     }
 
     private final RowMapper<UserDetails> rowMapper = (rs, rowNum) -> new UserDetails(
