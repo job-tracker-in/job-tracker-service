@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -46,8 +45,11 @@ public class UserAutoCreateFilter extends OncePerRequestFilter {
                     String firstName = extractFirstName(jwt);
                     String lastName = extractLastName(jwt);
 
+                    boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
+
                     UserDetails user = userService.findOrCreateUser(
-                            new UserDetails(UUID.fromString(userId), firstName, lastName, email, ""));
+                            new UserDetails(UUID.fromString(userId), firstName, lastName, email, ""),
+                            emailVerified);
                     request.setAttribute("currentUser", user);
                     log.debug("User loaded: {}", email);
                 }
@@ -59,26 +61,26 @@ public class UserAutoCreateFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    // Keycloak puts standard OIDC profile claims at the top level of the access token
+    // (profile scope): given_name, family_name, name.
     private String extractFirstName(Jwt jwt) {
-        Map<String, Object> meta = jwt.getClaim("user_metadata");
-        if (meta == null) return "";
-        if (meta.containsKey("given_name")) return String.valueOf(meta.get("given_name"));
-        String fullName = meta.containsKey("full_name")
-                ? String.valueOf(meta.get("full_name"))
-                : String.valueOf(meta.getOrDefault("name", ""));
+        String given = jwt.getClaimAsString("given_name");
+        if (given != null && !given.isBlank()) return given;
+        String fullName = nullToEmpty(jwt.getClaimAsString("name"));
         int space = fullName.indexOf(' ');
         return space > 0 ? fullName.substring(0, space) : fullName;
     }
 
     private String extractLastName(Jwt jwt) {
-        Map<String, Object> meta = jwt.getClaim("user_metadata");
-        if (meta == null) return "";
-        if (meta.containsKey("family_name")) return String.valueOf(meta.get("family_name"));
-        String fullName = meta.containsKey("full_name")
-                ? String.valueOf(meta.get("full_name"))
-                : String.valueOf(meta.getOrDefault("name", ""));
+        String family = jwt.getClaimAsString("family_name");
+        if (family != null && !family.isBlank()) return family;
+        String fullName = nullToEmpty(jwt.getClaimAsString("name"));
         int space = fullName.indexOf(' ');
         return space > 0 ? fullName.substring(space + 1) : "";
+    }
+
+    private static String nullToEmpty(String s) {
+        return s == null ? "" : s;
     }
 
     @Override

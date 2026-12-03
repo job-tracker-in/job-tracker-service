@@ -1,0 +1,92 @@
+{
+  "realm": "jobtracker",
+  "displayName": "Job Tracker",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 604800,
+  "ssoSessionMaxLifespan": 2592000,
+
+  "roles": {
+    "client": {
+      "jobtracker-api": [
+        { "name": "application.read",   "description": "View own job applications" },
+        { "name": "application.write",  "description": "Create and update own job applications" },
+        { "name": "application.delete", "description": "Withdraw own job applications" },
+        { "name": "company.manage",     "description": "Create and search companies" }
+      ]
+    }
+  },
+
+  "defaultRole": {
+    "name": "default-roles-jobtracker",
+    "description": "Granted to every user, including users created on first Google login",
+    "composite": true,
+    "composites": {
+      "realm": ["offline_access", "uma_authorization"],
+      "client": {
+        "account": ["view-profile", "manage-account"],
+        "jobtracker-api": ["application.read", "application.write", "application.delete", "company.manage"]
+      }
+    }
+  },
+
+  "clients": [
+    {
+      "clientId": "jobtracker-api",
+      "name": "Job Tracker API (resource server)",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "jobtracker-ui",
+      "name": "Job Tracker web app (next-auth)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "https://job-tracker.in/api/auth/callback/keycloak",
+        "http://localhost:3000/api/auth/callback/keycloak"
+      ],
+      "webOrigins": ["https://job-tracker.in", "http://localhost:3000"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://job-tracker.in/*##http://localhost:3000/*"
+      }
+    }
+  ],
+
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${GOOGLE_CLIENT_ID}",
+        "clientSecret": "${GOOGLE_CLIENT_SECRET}",
+        "defaultScope": "openid email profile",
+        "syncMode": "IMPORT"
+      }
+    }
+  ]
+}

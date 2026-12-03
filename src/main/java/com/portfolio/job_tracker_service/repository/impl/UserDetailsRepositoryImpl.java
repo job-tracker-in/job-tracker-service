@@ -115,6 +115,11 @@ public class UserDetailsRepositoryImpl implements UserDetailsRepository {
                 "UPDATE job_application SET user_id = :newId WHERE user_id = :oldId",
                 new MapSqlParameterSource("newId", newId).addValue("oldId", oldId));
 
+        // user_cv also has an FK to user_details; without this the DELETE below fails for users with a CV
+        namedParameterJdbcTemplate.update(
+                "UPDATE user_cv SET user_id = :newId WHERE user_id = :oldId",
+                new MapSqlParameterSource("newId", newId).addValue("oldId", oldId));
+
         namedParameterJdbcTemplate.update(
                 "DELETE FROM user_details WHERE id = :oldId",
                 new MapSqlParameterSource("oldId", oldId));
